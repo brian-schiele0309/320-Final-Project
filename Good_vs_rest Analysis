@@ -1,0 +1,25 @@
+ANALYSIS OF GOOD_VS_REST
+
+Top 5 stats (by Z score gap):
+pass_epa_per_att
+pass_ypa
+takeaways_pg
+sack_rate_allowed
+pass_defended_pg
+
+Three of these stats have to do with the offensive passing game, while the other two have to do with 
+how well the defense can defend the other team's pass game.
+This means most important positions are QB, WR, OL, LB, CB, S
+
+***********************************************
+
+Bottom 5 stats:
+penalties_pg
+air_yards_per_att
+kick_ret_avg
+pentalty_yds_pg
+punt_net_yards
+
+
+Three of these have to do with special teams, while the other two have to do with pentalties.
+This means the least important position is P
