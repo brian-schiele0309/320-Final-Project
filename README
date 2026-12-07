@@ -1,0 +1,31 @@
+README
+
+
+********DATA***********
+To obtain the data, download the otc_player_cap.csv and otc_position_cap_team.csvs. 
+It also uses a database available through python, NFLVERSE (containing player positions and stats).
+
+*********INSTRUCTIONS**********
+Once the data is downloaded, run build_dataset.py and build_outcomes.py. (Ensure file path is correct, may need to edit)
+Once run, these produce team_season_merged.csv and team_season_outcomes.csv. 
+These files will be used in our analysis (data fusion complete)
+To validate the data is correct, you can run validate_data.py to ensure your output is the correct shape.
+
+To run the analysis of the data, run good_team_analysis.py and salary_analysis_models.ipynb (note different formats)
+good_team_analysis produces good_vs_rest_compairison.csv. 
+The analysis report for this file is available in good_vs_rest_analysis.txt
+
+**********WORKS IN PROGRESS + SETBACKS*********
+As of now, everything aside for the full presentation is complete (just need to put together some data and finish presentation).
+
+We faced a number of setbacks in this project.
+First, finding a data souce that gave us accurate player salary data for free was very difficult,
+but we were able to use OTCs data for this, and once merged with our other source, proved very useful.
+Secondly, we had to figure out where to draw the line for the number of metrics we would focus on (ex. top 5 vs top 10).
+We ended up going with top and bottom 5 for the team anaylsis, as we thought this best represented clear trends in the data. 
+Next, deciding which positions get credit for what stats was also difficult, as it IS a team sport, so we went with the one or two
+positions we belived have the most impact on said stat (i.e., quarterback and wide reciever for passing yards). 
+Lastly, it is worth to note that our salary data only ranges back to 2015, so while we are really only focusing on
+modern trends for this project anyways, we would not be able to scale it back to a different era if we wanted to 
+in its current state.
+
