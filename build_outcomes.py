@@ -1,3 +1,4 @@
+# Output merges onto team_season_merged.csv on (season, team).
 """
 Build playoff and Super Bowl outcomes for each team-season.
 
