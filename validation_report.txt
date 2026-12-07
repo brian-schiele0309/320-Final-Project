@@ -1,0 +1,55 @@
+DATA VALIDATION REPORT
+======================================================================
+1. STRUCTURE
+   rows: 352 (expect 352 = 32 teams x 11 seasons)  [PASS]
+   teams per season: min 32, max 32  [PASS]
+   duplicate (season, team) keys: 0  [PASS]
+   seasons covered: 2015-2025
+
+2. MATCH RATE
+   OTC player rows with a mapped team code: 100.0% of 28,070  [PASS]
+   team-seasons in stats source: 352, in cap source: 352, in both: 352
+   match rate across sources: 100.0%  [PASS]
+   merged rows missing cap data: 0  [PASS]
+
+3. INTERNAL CONSISTENCY
+   wins + losses + ties == games: 100.0% of rows  [PASS]
+   position cap columns sum to cap_total_tracked: 100.0% of rows  [PASS]
+   league wins == league losses within each season: 100.0% of seasons  [PASS]
+
+4. CAP COVERAGE (tracked cap dollars / league salary cap)
+   2015: min 0.76   median 0.88   max 1.01
+   2016: min 0.61   median 0.88   max 0.99
+   2017: min 0.64   median 0.91   max 0.98
+   2018: min 0.63   median 0.89   max 1.04
+   2019: min 0.59   median 0.89   max 1.03
+   2020: min 0.66   median 0.90   max 1.09
+   2021: min 0.70   median 0.90   max 1.00
+   2022: min 0.54   median 0.87   max 0.97
+   2023: min 0.62   median 0.85   max 0.96
+   2024: min 0.65   median 0.77   max 0.97
+   2025: min 0.56   median 0.82   max 0.97
+   overall median: 0.87
+   team-seasons under 60% coverage: 5
+      2019 MIA: 0.59
+      2022 ATL: 0.57
+      2022 CHI: 0.54
+      2025 NO: 0.59
+      2025 NYJ: 0.56
+   Note: the remainder is likely dead money and players not listed on the OTC position pages,
+   so position totals understate true cap spending. Shares of the tracked total are safer than raw dollars.
+
+5. CROSS-CHECK AGAINST PRO FOOTBALL REFERENCE (2025 Team Offense export)
+   PFR team names mapped to team codes: 100.0% of 32  [PASS]
+   rushing yards identical: 32 of 32 teams
+   net passing yards identical: 32 of 32 teams
+
+6. SINGLE-SOURCE BASELINE VS INTEGRATED DATA (predicting regular-season win %)
+   features                            n features   cross-validated R^2
+   Spending only (Over The Cap)                12                -0.010
+   On-field stats only (nflverse)               8                 0.709
+   Integrated (both sources)                   20                 0.702
+   Cross-validation holds out whole seasons. A negative R^2 means worse than guessing the average.
+   Note: the spending-vs-wins question can only be asked at all once the sources are joined,
+   because spending and results live in different sources.
+
