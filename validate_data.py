@@ -1,3 +1,4 @@
+# Run after build_dataset.py. The latest output is saved in validation_report.txt.
 """
 Validate the integrated team-season dataset and compare single-source baselines
 against the integrated data.
