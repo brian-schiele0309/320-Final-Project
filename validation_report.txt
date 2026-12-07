@@ -1,3 +1,4 @@
+Output of validate_data.py, run 2026-12-06 on team_season_merged.csv (2015-2025).
 DATA VALIDATION REPORT
 ======================================================================
 1. STRUCTURE
