@@ -1,5 +1,6 @@
 README
-
+********AI USE DISCLOSURE*********
+Gen AI was used to help find datasources (it suggested overthecap.com as a potential, which we then independently verified as a good source).
 
 ********DATA***********
 Our data was created through overthecap.com to find player and team salaries, and the NFLVERSE package for yearly team results.
@@ -12,8 +13,7 @@ build_outcomes.py will produce team_season_outcomes.csv, which contains informat
 These files will be used in our analysis (data fusion complete)
 To validate the data is correct, you can run validate_data.py to ensure your output is the correct shape.
 
-To run the analysis of the data, run good_team_analysis.py and salary_analysis_models.ipynb (note different formats)
-good_team_analysis produces good_vs_rest_compairison.csv. 
+For the analysis of the data, open DS320 Course Project TWB.twb for histograms comtaining the distribution of the stats discussed in the presentation.
 The analysis report for this file is available in good_vs_rest_analysis.txt
 
 **********WORKS IN PROGRESS + SETBACKS*********
