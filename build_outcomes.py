@@ -12,7 +12,7 @@ import pandas as pd
 
 GAMES_URL = "https://github.com/nflverse/nflverse-data/releases/download/schedules/games.csv"
 
-# old team codes -> current ones (same fix as build_dataset.py)
+# team codes
 TEAM_FIX = {"OAK": "LV", "SD": "LAC", "STL": "LA", "LAR": "LA"}
 
 ROUND_NUM = {"WC": 1, "DIV": 2, "CON": 3, "SB": 4}
@@ -25,7 +25,7 @@ OUTPUT_COLS = [
 
 
 def load_team_games(path, start, end):
-    """Return one row per team per game, with points for and against."""
+    """One row per team-game."""
     games = pd.read_csv(path)
     games = games[games["season"].between(start, end) & games["home_score"].notna()].copy()
     for col in ["home_team", "away_team"]:
@@ -35,7 +35,7 @@ def load_team_games(path, start, end):
     home = games[["season", "game_type", "home_team", "home_score", "away_score"]].set_axis(cols, axis=1)
     away = games[["season", "game_type", "away_team", "away_score", "home_score"]].set_axis(cols, axis=1)
 
-    # stack home and away so every game counts for both teams
+    # stack games
     team_games = pd.concat([home, away], ignore_index=True)
     team_games["win"] = (team_games["pf"] > team_games["pa"]).astype(int)
     return team_games
@@ -44,7 +44,7 @@ def load_team_games(path, start, end):
 def build_outcomes(team_games):
     teams = team_games.loc[team_games["game_type"] == "REG", ["season", "team"]].drop_duplicates()
 
-    # anything that is not a regular season game
+    # playoff games
     playoffs = team_games[team_games["game_type"] != "REG"].copy()
     playoffs["round_num"] = playoffs["game_type"].map(ROUND_NUM)
     playoffs["won_sb"] = ((playoffs["game_type"] == "SB") & (playoffs["win"] == 1)).astype(int)
@@ -56,12 +56,12 @@ def build_outcomes(team_games):
         won_super_bowl=("won_sb", "max"),
     ).reset_index()
 
-    # teams that missed the playoffs get zeros
+    # fill zeros
     out = teams.merge(summary, on=["season", "team"], how="left")
     int_cols = ["playoff_games", "playoff_wins", "furthest_round_num", "won_super_bowl"]
     out[int_cols] = out[int_cols].fillna(0).astype(int)
 
-    # flags
+    # playoff flags
     out["made_playoffs"] = (out["playoff_games"] > 0).astype(int)
     out["made_super_bowl"] = (out["furthest_round_num"] == 4).astype(int)
     out["furthest_round"] = out["furthest_round_num"].map(ROUND_NAME)
