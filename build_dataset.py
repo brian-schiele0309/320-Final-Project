@@ -1,14 +1,8 @@
-import argparse
-import io
-import re
 import time
-from pathlib import Path
-
 import pandas as pd
-import requests
 
-DATA = Path(__file__).parent / "data"
-CACHE = DATA / "html_cache"
+START = 2015
+END = 2025
 HEADERS = {"User-Agent": "Mozilla/5.0 (class project; polite scraper)"}
 
 POSITION_GROUP_MAP = {
@@ -46,42 +40,44 @@ TEAM_MAP = {
 NFLVERSE_HISTORICAL_TEAMS = {"OAK": "LV", "SD": "LAC", "STL": "LA", "LAR": "LA"}
 
 
-def fetch(url: str, cache_name: str) -> str:
-    CACHE.mkdir(parents=True, exist_ok=True)
-    f = CACHE / cache_name
-    if f.exists() == True:
-        return f.read_text(errors="ignore")
+def get_otc_table(position, year):
+    cache = f"cache_{position}_{year}.csv"  # saved so reruns skip the website
+    try:
+        return pd.read_csv(cache)
+    except FileNotFoundError:
+        pass
+    url = f"https://overthecap.com/position/{position}/{year}"
     for attempt in range(4):
-        r = requests.get(url, headers=HEADERS, timeout=30)
-        if r.status_code == 200:
-            f.write_text(r.text)
+        try:
+            table = pd.read_html(url, storage_options=HEADERS)[0]
+            table.to_csv(cache, index=False)
             time.sleep(1.5)
-            return r.text
-        time.sleep(5 * (attempt + 1))
-    raise RuntimeError(f"Failed to fetch {url} ({r.status_code})")
+            return table
+        except ValueError:  # page has no table
+            return None
+        except Exception:
+            time.sleep(5 * (attempt + 1))
+    raise RuntimeError(f"Failed to fetch {url}")
 
 
-def money(cap_number) -> float:
+def money(cap_number):
     if pd.isna(cap_number):
         return 0.0
     s = str(cap_number).strip()
     neg = s.startswith("(") or s.startswith("-")
-    num = re.sub(r"[^\d.]", "", s)
-    numerical_value = float(num) if num else 0.0
-    return -numerical_value if neg else numerical_value
+    num = "".join(c for c in s if c.isdigit() or c == ".")  # keep digits and dot
+    value = float(num) if num else 0.0
+    return -value if neg else value
 
 
-def scrape_otc(years) -> pd.DataFrame:
+def scrape_otc(years):
     rows = []
     for y in years:
         for position, group in POSITION_GROUP_MAP.items():
-            html = fetch(f"https://overthecap.com/position/{position}/{y}", f"{position}_{y}.html")
-            try:
-                tables = pd.read_html(io.StringIO(html))
-            except ValueError:
+            t = get_otc_table(position, y)
+            if t is None:
                 print(f"  no table: {position} {y}")
                 continue
-            t = tables[0]
             if "Cap Number" not in t.columns:
                 print(f"  missing columns for {position} {y}: {list(t.columns)}")
                 continue
@@ -98,7 +94,7 @@ def scrape_otc(years) -> pd.DataFrame:
     return df.dropna(subset=["team"])
 
 
-def pivot_positions(players: pd.DataFrame) -> pd.DataFrame:
+def pivot_positions(players):
     wide = (players.groupby(["season", "team", "pos_group"])["cap_number"].sum()
             .unstack("pos_group", fill_value=0.0))
     wide.columns = [f"cap_{c}" for c in wide.columns]
@@ -106,16 +102,15 @@ def pivot_positions(players: pd.DataFrame) -> pd.DataFrame:
     return wide.reset_index()
 
 
-def load_nflverse(years) -> pd.DataFrame:
+def load_nflverse(years):
     stats = []
     for y in years:
         url = f"https://github.com/nflverse/nflverse-data/releases/download/stats_team/stats_team_reg_{y}.csv"
-        stats.append(pd.read_csv(io.StringIO(fetch(url, f"stats_team_reg_{y}.csv"))))
+        stats.append(pd.read_csv(url))
     stats = pd.concat(stats, ignore_index=True)
     stats["team"] = stats["team"].replace(NFLVERSE_HISTORICAL_TEAMS)
 
-    g = pd.read_csv(io.StringIO(fetch(
-        "https://github.com/nflverse/nflverse-data/releases/download/schedules/games.csv", "games.csv")))
+    g = pd.read_csv("https://github.com/nflverse/nflverse-data/releases/download/schedules/games.csv")
     g = g[(g["game_type"] == "REG") & g["season"].isin(years) & g["home_score"].notna()]
     home = g[["season", "home_team", "home_score", "away_score"]].set_axis(
         ["season", "team", "pf", "pa"], axis=1)
@@ -134,23 +129,14 @@ def load_nflverse(years) -> pd.DataFrame:
     return stats, rec
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--start", type=int, default=2015)
-    ap.add_argument("--end", type=int, default=2025)
-    a = ap.parse_args()
-    years = list(range(a.start, a.end + 1))
-    DATA.mkdir(exist_ok=True)
+years = list(range(START, END + 1))
 
-    players = scrape_otc(years)
-    players.to_csv(DATA / "otc_player_cap.csv", index=False)
-    wide = pivot_positions(players)
-    wide.to_csv(DATA / "otc_position_cap_team.csv", index=False)
+players = scrape_otc(years)
+players.to_csv("otc_player_cap.csv", index=False)
+wide = pivot_positions(players)
+wide.to_csv("otc_position_cap_team.csv", index=False)
 
-    stats, rec = load_nflverse(years)
-    merged = (stats.merge(rec, on=["season", "team"], how="left")
-                   .merge(wide, on=["season", "team"], how="left"))
-    merged.to_csv(DATA / "team_season_merged.csv", index=False)
-
-if __name__ == "__main__":
-    main()
+stats, rec = load_nflverse(years)
+merged = (stats.merge(rec, on=["season", "team"], how="left")
+               .merge(wide, on=["season", "team"], how="left"))
+merged.to_csv("team_season_merged.csv", index=False)
